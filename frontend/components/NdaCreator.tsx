@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { buildDocument, defaultValues, todayISO, type NdaValues, type Party } from "@/lib/nda";
@@ -69,6 +69,31 @@ export default function NdaCreator({
   const update = <K extends keyof NdaValues>(k: K, val: NdaValues[K]) => setEdited((p) => ({ ...p, [k]: val }));
 
   const markdown = useMemo(() => buildDocument(coverTemplate, termsTemplate, v), [coverTemplate, termsTemplate, v]);
+
+  const pdfSource = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const downloadPdf = async () => {
+    if (!pdfSource.current) return;
+    setPdfBusy(true);
+    try {
+      // Loaded on demand: jsPDF + html2canvas are large and only needed here.
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF({ unit: "pt", format: "letter" });
+      await doc.html(pdfSource.current, {
+        margin: [48, 48, 48, 48],
+        autoPaging: "text",
+        width: 516, // letter width (612pt) minus margins
+        windowWidth: 740,
+      });
+      doc.save("Mutual-NDA.pdf");
+    } catch (err) {
+      console.error("PDF generation failed", err);
+      alert("Sorry, the PDF could not be generated. You can download the Markdown version instead.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const downloadMarkdown = () => {
     const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
@@ -149,11 +174,11 @@ export default function NdaCreator({
 
       <main className="flex-1 p-4 lg:h-screen lg:overflow-y-auto print:h-auto print:overflow-visible print:p-0">
         <div className="mx-auto mb-3 flex max-w-3xl justify-end gap-2 print:hidden">
-          <button onClick={downloadMarkdown} className="rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800">
-            Download (.md)
+          <button onClick={downloadPdf} disabled={pdfBusy} className="rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60">
+            {pdfBusy ? "Generating PDF…" : "Download PDF"}
           </button>
-          <button onClick={() => window.print()} className="rounded border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">
-            Print / Save as PDF
+          <button onClick={downloadMarkdown} className="rounded border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">
+            Download Markdown
           </button>
         </div>
         <article
@@ -162,6 +187,12 @@ export default function NdaCreator({
         >
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
         </article>
+        {/* Off-screen, Tailwind-free copy used as the PDF source (html2canvas can't parse Tailwind v4's oklch colors). */}
+        <div aria-hidden className="print:hidden" style={{ position: "fixed", left: -10000, top: 0 }}>
+          <div ref={pdfSource} className="nda-doc" style={{ width: 740, background: "#fff", color: "#111" }}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+          </div>
+        </div>
       </main>
     </div>
   );

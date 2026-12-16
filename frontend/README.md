@@ -1,6 +1,6 @@
 # Prelegal – Mutual NDA Creator (PL-3)
 
-Next.js prototype: fill in a form, see the Common Paper Mutual NDA update live, download it as Markdown or print/save as PDF.
+Next.js prototype: fill in a form, see the Common Paper Mutual NDA update live, download it as a PDF or Markdown file.
 
 ```bash
 npm install
