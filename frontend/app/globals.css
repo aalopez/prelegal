@@ -37,3 +37,8 @@ body {
 .nda-doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .nda-doc th, .nda-doc td { border: 1px solid #a1a1aa; padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
 .nda-doc hr { page-break-after: always; }
+.nda-doc tbody tr:first-child td { height: 3rem; } /* signature row */
+.nda-doc tr { break-inside: avoid; }
+.nda-pdf-cover { font-size: 0.85rem; }
+.nda-pdf-cover p, .nda-pdf-cover ul { margin-bottom: 0.5rem; }
+.nda-pdf-cover h3 { margin-top: 0.7rem; }

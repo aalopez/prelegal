@@ -28,9 +28,9 @@ describe("fillCoverPage", () => {
   it("toggles term options", () => {
     const v = { ...values(), termKind: "continues" as const, confidentialityKind: "perpetuity" as const };
     const out = fillCoverPage(cover, v);
-    expect(out).toContain("- [ ] Expires 1 year from Effective Date.");
-    expect(out).toContain("- [x] Continues until terminated");
-    expect(out).toContain("- [x] In perpetuity.");
+    expect(out).toContain("- \\[ \\] Expires 1 year from Effective Date.");
+    expect(out).toContain("- \\[X\\] Continues until terminated");
+    expect(out).toContain("- \\[X\\] In perpetuity.");
   });
 
   it("pluralizes years and shows blanks for missing values", () => {

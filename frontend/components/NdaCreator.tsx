@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { buildDocument, defaultValues, todayISO, type NdaValues, type Party } from "@/lib/nda";
+import { buildDocument, defaultValues, fillCoverPage, fillStandardTerms, todayISO, type NdaValues, type Party } from "@/lib/nda";
 
 const input =
   "w-full rounded border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900 focus:border-blue-600 focus:outline-none";
@@ -50,6 +50,12 @@ function PartyFields({
   );
 }
 
+// US Letter in points; content is scaled from a PDF_WINDOW_WIDTH-px-wide render into the margins.
+const PDF_MARGIN = 48;
+const PDF_CONTENT_WIDTH = 612 - 2 * PDF_MARGIN;
+const PDF_WINDOW_WIDTH = 740;
+const PDF_PAGE_CONTENT_HEIGHT_PX = Math.floor(((792 - 2 * PDF_MARGIN) * PDF_WINDOW_WIDTH) / PDF_CONTENT_WIDTH);
+
 const subscribeNever = () => () => {};
 
 export default function NdaCreator({
@@ -68,6 +74,8 @@ export default function NdaCreator({
   );
   const update = <K extends keyof NdaValues>(k: K, val: NdaValues[K]) => setEdited((p) => ({ ...p, [k]: val }));
 
+  const coverMarkdown = useMemo(() => fillCoverPage(coverTemplate, v), [coverTemplate, v]);
+  const termsMarkdown = useMemo(() => fillStandardTerms(termsTemplate, v), [termsTemplate, v]);
   const markdown = useMemo(() => buildDocument(coverTemplate, termsTemplate, v), [coverTemplate, termsTemplate, v]);
 
   const pdfSource = useRef<HTMLDivElement>(null);
@@ -81,10 +89,10 @@ export default function NdaCreator({
       const { jsPDF } = await import("jspdf");
       const doc = new jsPDF({ unit: "pt", format: "letter" });
       await doc.html(pdfSource.current, {
-        margin: [48, 48, 48, 48],
+        margin: [PDF_MARGIN, PDF_MARGIN, PDF_MARGIN, PDF_MARGIN],
         autoPaging: "text",
-        width: 516, // letter width (612pt) minus margins
-        windowWidth: 740,
+        width: PDF_CONTENT_WIDTH,
+        windowWidth: PDF_WINDOW_WIDTH,
       });
       doc.save("Mutual-NDA.pdf");
     } catch (err) {
@@ -189,8 +197,12 @@ export default function NdaCreator({
         </article>
         {/* Off-screen, Tailwind-free copy used as the PDF source (html2canvas can't parse Tailwind v4's oklch colors). */}
         <div aria-hidden className="print:hidden" style={{ position: "fixed", left: -10000, top: 0 }}>
-          <div ref={pdfSource} className="nda-doc" style={{ width: 740, background: "#fff", color: "#111" }}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+          <div ref={pdfSource} className="nda-doc" style={{ width: PDF_WINDOW_WIDTH, background: "#fff", color: "#111" }}>
+            {/* The Cover Page fills exactly one page so the Standard Terms start on the next one. */}
+            <div className="nda-pdf-cover" style={{ minHeight: PDF_PAGE_CONTENT_HEIGHT_PX }}>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{coverMarkdown}</ReactMarkdown>
+            </div>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{termsMarkdown}</ReactMarkdown>
           </div>
         </div>
       </main>

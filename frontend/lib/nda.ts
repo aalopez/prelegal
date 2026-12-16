@@ -72,7 +72,8 @@ function replaceOnce(text: string, search: string, replacement: string): string 
   return text.replace(search, () => replacement);
 }
 
-const check = (on: boolean) => (on ? "[x]" : "[ ]");
+// Plain-text markers: GFM task-list inputs and Unicode boxes both break in the PDF export.
+const check = (on: boolean) => (on ? "\\[X\\]" : "\\[ \\]");
 
 export function termText(v: NdaValues): string {
   return v.termKind === "expires"
@@ -126,7 +127,7 @@ export function fillCoverPage(template: string, v: NdaValues): string {
   const table = [
     "|  | PARTY 1 | PARTY 2 |",
     "|:--- | :----: | :----: |",
-    row("Signature", "&nbsp;<br>&nbsp;", "&nbsp;<br>&nbsp;"),
+    row("Signature", "&nbsp;", "&nbsp;"),
     row("Print Name", cell(p1.name), cell(p2.name)),
     row("Title", cell(p1.title), cell(p2.title)),
     row("Company", cell(p1.company), cell(p2.company)),
