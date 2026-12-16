@@ -39,6 +39,3 @@ body {
 .nda-doc hr { page-break-after: always; }
 .nda-doc tbody tr:first-child td { height: 3rem; } /* signature row */
 .nda-doc tr { break-inside: avoid; }
-.nda-pdf-cover { font-size: 0.85rem; }
-.nda-pdf-cover p, .nda-pdf-cover ul { margin-bottom: 0.5rem; }
-.nda-pdf-cover h3 { margin-top: 0.7rem; }
