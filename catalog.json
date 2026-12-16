@@ -1,0 +1,14 @@
+[
+  {"name": "Mutual Non-Disclosure Agreement (Cover Page)", "description": "Cover page for the Common Paper Mutual NDA, capturing the deal-specific terms (parties, purpose, term) that accompany the Standard Terms.", "filename": "templates/Mutual-NDA-coverpage.md"},
+  {"name": "Mutual Non-Disclosure Agreement (Standard Terms)", "description": "Common Paper Mutual NDA Standard Terms, incorporated by the Mutual NDA cover page.", "filename": "templates/Mutual-NDA.md"},
+  {"name": "Cloud Service Agreement", "description": "Standard agreement for providing access to a cloud/SaaS product, covering service access, fees, term, warranties and liability.", "filename": "templates/CSA.md"},
+  {"name": "Service Level Agreement", "description": "Uptime commitments, support response targets and service credits that supplement a cloud service agreement.", "filename": "templates/SLA.md"},
+  {"name": "Data Processing Agreement", "description": "Terms for processing personal data between a customer (controller) and provider (processor), including subprocessors and data protection obligations.", "filename": "templates/DPA.md"},
+  {"name": "Business Associate Agreement", "description": "HIPAA business associate terms governing a provider's use and disclosure of protected health information.", "filename": "templates/BAA.md"},
+  {"name": "AI Addendum", "description": "Addendum adding terms for AI services to an existing agreement, covering use of inputs/outputs and model training.", "filename": "templates/AI-Addendum.md"},
+  {"name": "Professional Services Agreement", "description": "Standard terms for professional services delivered under statements of work (SOWs).", "filename": "templates/PSA.md"},
+  {"name": "Software License Agreement", "description": "Standard terms for licensing software to a customer for a subscription period.", "filename": "templates/Software-License-Agreement.md"},
+  {"name": "Pilot Agreement", "description": "Short-term agreement for a customer to evaluate a product during a pilot period.", "filename": "templates/Pilot-Agreement.md"},
+  {"name": "Design Partner Agreement", "description": "Agreement for an early design partner to use a pre-release product and provide feedback.", "filename": "templates/Design-Partner-Agreement.md"},
+  {"name": "Partnership Agreement", "description": "Standard agreement between two parties establishing a business partnership, including obligations, referrals and co-marketing.", "filename": "templates/Partnership-Agreement.md"}
+]
