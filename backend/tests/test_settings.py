@@ -14,9 +14,16 @@ def test_settings_read_from_env(monkeypatch, tmp_path):
 def test_settings_defaults(monkeypatch):
     monkeypatch.delenv("PRELEGAL_DATABASE_PATH", raising=False)
     monkeypatch.delenv("PRELEGAL_STATIC_DIR", raising=False)
+    monkeypatch.delenv("PRELEGAL_LLM_MODEL", raising=False)
     s = Settings()
     assert s.database_path == Path("data/prelegal.db")
     assert s.static_dir == Path("static")
+    assert s.llm_model == "anthropic/claude-haiku-5-5"
+
+
+def test_llm_model_is_configurable(monkeypatch):
+    monkeypatch.setenv("PRELEGAL_LLM_MODEL", "openai/gpt-x")
+    assert Settings().llm_model == "openai/gpt-x"
 
 
 def test_create_app_reads_settings_from_env(monkeypatch, tmp_path):

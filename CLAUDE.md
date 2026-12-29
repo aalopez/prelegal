@@ -6,7 +6,7 @@ This is a SAAS project to allow user to draft legal documents based on templates
 
 @catalog.json
 
-Current state: the V1 technical foundation (frontend, backend, temporary database, Docker, start/stop scripts) is in place, but the product still only supports the Mutual NDA document, with a mock login and no AI chat. See "Implementation Status" at the end.
+Current state: the V1 technical foundation (frontend, backend, temporary database, Docker, start/stop scripts) is in place, and the Mutual NDA is filled in through an AI chat. It is still the only document, and login is a mock. See "Implementation Status" at the end.
 
 # Developmnet process
 
@@ -68,4 +68,11 @@ Gray Text: #888888
 - **Docker**: a multi-stage `Dockerfile` built from the repo root (the templates are needed). The mac and linux scripts wrap the shared `scripts/_start.sh` and `_stop.sh`. The scripts only touch the `prelegal` container, and if `.env` exists it is passed to the container.
 - **Tests**: `cd backend && uv run pytest`, and `cd frontend && npm test` (vitest + jsdom + Testing Library). Also run `npm run lint` and `npm run build` in `frontend/`.
 
-**Not yet built:** real sign-up/sign-in, AI chat (LiteLLM), and documents other than the Mutual NDA.
+**PL-5: AI chat (Mutual NDA only)**
+- The NDA form is gone. The left pane is `components/ChatPanel.tsx`: a static greeting, then freeform chat. Each turn POSTs the recent history (`recentHistory` in `lib/chat.ts`), the current `NdaValues` and today's date to `POST /api/chat`. The response's full values replace the client state, so the preview and downloads update as before. Chat state is in memory only.
+- Backend: `app/llm.py` is the only module that imports LiteLLM (`complete(messages, response_model, settings)`, structured output via `response_format`). It maps provider errors to `LLMUnavailable`/`LLMTimeout`/`LLMError`, which become 503/504/502. `app/nda.py` holds the Pydantic `NdaValues` (camelCase aliases mirroring `lib/nda.ts`), the `ChatTurn` the model returns (a flat list of `{field, value}` updates, because Anthropic rejects schemas with more than 16 nullable fields), the all-optional `NdaUpdate` built from it, `apply_updates` (None = unchanged, parties merge per field) and the system prompt. `app/api/chat.py` is the stateless route.
+- Config: `PRELEGAL_LLM_MODEL` (default `anthropic/claude-haiku-5-5`), `PRELEGAL_LLM_TIMEOUT_SECONDS` and `PRELEGAL_LLM_MAX_TOKENS`. LiteLLM reads `ANTHROPIC_API_KEY` itself. See `.env.example`.
+- Tests: an autouse `fake_llm` fixture in `backend/tests/conftest.py` replaces `litellm.completion`, so no test reaches a provider.
+- `/api/chat` is unauthenticated until real sign-in exists.
+
+**Not yet built:** real sign-up/sign-in, and documents other than the Mutual NDA.

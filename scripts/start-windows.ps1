@@ -1,11 +1,11 @@
 # Build and start Prelegal in Docker.
-# Host port: $env:PRELEGAL_PORT (default 8000). Only the "prelegal" container is touched.
+# Host port: $env:PRELEGAL_PORT (default 8001). Only the "prelegal" container is touched.
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 $Image = "prelegal"
 $Container = "prelegal"
-$Port = if ($env:PRELEGAL_PORT) { $env:PRELEGAL_PORT } else { "8000" }
+$Port = if ($env:PRELEGAL_PORT) { $env:PRELEGAL_PORT } else { "8001" }
 $PortNum = 0
 if (-not [int]::TryParse($Port, [ref]$PortNum) -or $PortNum -lt 1 -or $PortNum -gt 65535) {
     throw "PRELEGAL_PORT must be a port number (1-65535), got '$Port'"
