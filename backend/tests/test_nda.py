@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from app.nda import NdaUpdate, NdaValues, apply_updates, missing_fields, system_prompt
+from app.nda import ChatTurn, NdaUpdate, NdaValues, apply_updates, missing_fields, system_prompt
 
 
 def test_none_means_unchanged_and_empty_string_clears():
@@ -39,6 +39,33 @@ def test_updates_normalise_bad_years_and_dates():
 def test_updates_reject_unknown_enum_values():
     with pytest.raises(ValidationError):
         NdaUpdate.model_validate({"termKind": "forever"})
+
+
+def _turn(*pairs):
+    return ChatTurn(reply="ok", updates=[{"field": f, "value": v} for f, v in pairs])
+
+
+def test_chat_turn_builds_nested_typed_updates():
+    u = _turn(("termYears", "3"), ("termKind", "expires"), ("party1.company", "Acme"),
+              ("party1.noticeAddress", "a@b.co"), ("jurisdiction", "")).nda_update()
+    assert u.model_dump(exclude_none=True) == {
+        "term_years": 3, "term_kind": "expires", "jurisdiction": "",
+        "party1": {"company": "Acme", "notice_address": "a@b.co"},
+    }
+
+
+def test_chat_turn_skips_only_the_unusable_values():
+    u = _turn(("termYears", "a few"), ("termKind", "forever"), ("governingLaw", "Delaware")).nda_update()
+    assert u.model_dump(exclude_none=True) == {"governing_law": "Delaware"}
+
+
+def test_chat_turn_schema_stays_within_provider_limits():
+    # Anthropic rejects structured output with more than 16 nullable fields or
+    # 24 optional ones; the list format needs neither.
+    schema = ChatTurn.model_json_schema()
+    assert "anyOf" not in str(schema)
+    for obj in (schema, *schema["$defs"].values()):
+        assert set(obj["required"]) == set(obj["properties"])
 
 
 def test_values_validate_dates_and_years():

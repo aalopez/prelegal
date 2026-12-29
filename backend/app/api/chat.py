@@ -74,4 +74,4 @@ def chat(body: ChatRequest, request: Request) -> ChatResponse:
         raise HTTPException(status, detail) from e
     # An empty reply would be rejected when the client sends it back next turn.
     reply = turn.reply.strip()[:MAX_ASSISTANT_MESSAGE] or _FALLBACK_REPLY
-    return ChatResponse(reply=reply, values=apply_updates(body.values, turn.updates))
+    return ChatResponse(reply=reply, values=apply_updates(body.values, turn.nda_update()))

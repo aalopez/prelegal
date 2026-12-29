@@ -10,7 +10,7 @@ import re
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
 MAX_TEXT = 2000  # per text field; bounds what ends up in the prompt
@@ -58,9 +58,8 @@ class NdaValues(CamelModel):
     party2: Party = Party()
 
 
-# ---- Updates the model may return (every field optional = unchanged) ----
-# No schema constraints, so structured output stays simple. Instead, the
-# validators coerce out-of-range output to something NdaValues accepts, so
+# ---- Updates to merge (every field optional = unchanged) ----
+# Built from the model's output by ``ChatTurn.nda_update``. The validators coerce out-of-range output to something NdaValues accepts, so
 # one sloppy field never fails the whole turn.
 
 
@@ -107,11 +106,44 @@ class NdaUpdate(CamelModel):
     party2: PartyUpdate | None = None
 
 
+# ---- Structured output requested from the model ----
+# A flat list of field/value pairs rather than NdaUpdate itself: Anthropic
+# rejects schemas with more than 16 nullable fields, and NdaUpdate has 21.
+
+_FIELD_DOCS: dict[str, str] = {
+    to_camel(name): f.description for name, f in NdaUpdate.model_fields.items() if f.description
+} | {
+    f"{party}.{to_camel(name)}": f.description or ""
+    for party in ("party1", "party2")
+    for name, f in PartyUpdate.model_fields.items()
+}
+
+
+class FieldUpdate(BaseModel):
+    field: Literal[tuple(_FIELD_DOCS)] = Field(  # type: ignore[valid-type]
+        description="; ".join(f"{name}: {doc}" for name, doc in _FIELD_DOCS.items())
+    )
+    value: str = Field(description="The new value as text (years as digits); '' clears a text field")
+
+
 class ChatTurn(BaseModel):
     """Structured output requested from the model for each chat turn."""
 
     reply: str = Field(description="Your message to the user")
-    updates: NdaUpdate = Field(description="Only the fields the user just provided or confirmed")
+    updates: list[FieldUpdate] = Field(description="Only the fields the user just provided or confirmed")
+
+    def nda_update(self) -> NdaUpdate:
+        """The updates as an NdaUpdate, skipping any single value that is unusable."""
+        data: dict = {}
+        for u in self.updates:
+            party, _, key = u.field.rpartition(".")
+            entry = {key: u.value}
+            try:
+                NdaUpdate.model_validate({party: entry} if party else entry)
+            except ValidationError:
+                continue
+            (data.setdefault(party, {}) if party else data).update(entry)
+        return NdaUpdate.model_validate(data)
 
 
 def apply_updates(current: NdaValues, updates: NdaUpdate) -> NdaValues:
@@ -161,7 +193,7 @@ ready, ask the user to confirm it or describe a more specific purpose.
 - Only set a field when the user stated it or confirmed your suggestion. \
 Never invent names, addresses or dates. Resolve relative dates ("today", \
 "next Monday") using today's date.
-- In "updates", include only fields that change this turn; leave the rest null.
+- In "updates", include only fields that change this turn; omit the rest.
 - When nothing required is missing, summarise the key terms and tell the user \
 the NDA is ready to download; keep helping with any changes they want.
 - Only Mutual NDAs are supported for now. If asked for another document or \

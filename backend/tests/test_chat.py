@@ -27,12 +27,13 @@ def body(messages=None, values=None):
     }
 
 
-def turn(reply="Got it.", **updates):
-    return json.dumps({"reply": reply, "updates": updates})
+def turn(reply="Got it.", updates=None):
+    pairs = [{"field": f, "value": v} for f, v in (updates or {}).items()]
+    return json.dumps({"reply": reply, "updates": pairs})
 
 
 def test_chat_returns_reply_and_merged_values(client, fake_llm):
-    fake_llm.reply(turn("Thanks! Who signs for Acme?", governingLaw="Delaware", party1={"company": "Acme"}))
+    fake_llm.reply(turn("Thanks! Who signs for Acme?", {"governingLaw": "Delaware", "party1.company": "Acme"}))
     r = client.post("/api/chat", json=body())
     assert r.status_code == 200
     data = r.json()
@@ -60,8 +61,8 @@ def test_chat_sends_system_prompt_history_and_settings(client, fake_llm, setting
     assert call["response_format"].__name__ == "ChatTurn"
 
 
-def test_null_updates_leave_values_unchanged(client, fake_llm):
-    fake_llm.reply(turn(purpose=None, party2=None))
+def test_no_updates_leave_values_unchanged(client, fake_llm):
+    fake_llm.reply(turn())
     assert client.post("/api/chat", json=body()).json()["values"] == DEFAULTS
 
 
@@ -121,7 +122,7 @@ def test_long_assistant_messages_are_accepted_in_history(client, fake_llm):
 
 
 def test_oversized_model_text_is_truncated_not_an_error(client, fake_llm):
-    fake_llm.reply(turn(purpose="p" * 5000))
+    fake_llm.reply(turn(updates={"purpose": "p" * 5000}))
     r = client.post("/api/chat", json=body())
     assert r.status_code == 200
     assert len(r.json()["values"]["purpose"]) == 2000

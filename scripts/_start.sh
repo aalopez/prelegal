@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 IMAGE=prelegal
 CONTAINER=prelegal
-PORT="${PRELEGAL_PORT:-8000}"
+PORT="${PRELEGAL_PORT:-8001}"
 
 if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
   echo "PRELEGAL_PORT must be a port number (1-65535), got '$PORT'" >&2
