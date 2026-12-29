@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -10,13 +11,13 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Brand palette (CLAUDE.md) */
+  --color-accent: #ecad0a;    /* yellow */
+  --color-primary: #209dd7;   /* blue */
+  --color-secondary: #753991; /* purple: submit buttons */
+  --color-navy: #032147;      /* headings */
+  --color-muted: #888888;     /* gray text */
 }
 
 body {
@@ -33,7 +34,7 @@ body {
 .nda-doc p, .nda-doc ol, .nda-doc ul { margin: 0 0 0.75rem; }
 .nda-doc ul { list-style: none; padding-left: 0; }
 .nda-doc hr { margin: 2rem 0; border-color: #d4d4d8; }
-.nda-doc a { color: #1d4ed8; text-decoration: underline; }
+.nda-doc a { color: var(--color-primary); text-decoration: underline; }
 .nda-doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .nda-doc th, .nda-doc td { border: 1px solid #a1a1aa; padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
 .nda-doc hr { page-break-after: always; }

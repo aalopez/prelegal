@@ -1,0 +1,23 @@
+[project]
+name = "prelegal-backend"
+version = "0.1.0"
+description = "Prelegal API and static frontend host"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170.3",
+    "pydantic-settings>=2.16.4",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

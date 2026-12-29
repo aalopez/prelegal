@@ -1,0 +1,13 @@
+.git
+.claude
+**/node_modules
+**/.next
+**/out
+frontend/content
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/data
+**/*.db
+.env
+.env.*
