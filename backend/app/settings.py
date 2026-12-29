@@ -13,3 +13,9 @@ class Settings(BaseSettings):
     # Statically exported frontend (``next build`` output). Skipped if missing,
     # so the API can run on its own in development and tests.
     static_dir: Path | None = Path("static")
+
+    # Any LiteLLM model string; the prefix picks the provider. Credentials are
+    # read by LiteLLM from the provider's own env vars (e.g. ANTHROPIC_API_KEY).
+    llm_model: str = "anthropic/claude-haiku-5-5"
+    llm_timeout_seconds: float = 60
+    llm_max_tokens: int = 1024
