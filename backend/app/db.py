@@ -11,6 +11,25 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,  -- sha256 of the cookie value
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL      -- ISO 8601 UTC
+);
+CREATE INDEX sessions_user ON sessions(user_id);
+
+CREATE TABLE documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    values_json TEXT NOT NULL,    -- DocValues, camelCase
+    messages_json TEXT NOT NULL,  -- the chat, without the static greeting
+    created_at TEXT NOT NULL,     -- ISO 8601 UTC
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX documents_user_updated ON documents(user_id, updated_at DESC);
 """
 
 

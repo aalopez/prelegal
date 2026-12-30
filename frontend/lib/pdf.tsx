@@ -20,6 +20,8 @@ const styles = StyleSheet.create({
   firstCell: { flex: 0.8 },
   rule: { borderBottomWidth: 0.5, borderBottomColor: "#a1a1aa", marginVertical: 8 },
   // Anchored from the top: with `bottom`, react-pdf miscomputes the footer box on long documents.
+  // Above the top margin (paddingTop 54), on every page.
+  notice: { position: "absolute", top: 22, left: 60, right: 60, textAlign: "center", fontSize: 7.5, color: "#71717a", fontFamily: "Helvetica-Oblique" },
   pageNumber: { position: "absolute", top: 792 - 28 - 12, left: 0, right: 0, textAlign: "center", fontSize: 9, color: "#52525b" },
 });
 
@@ -120,14 +122,24 @@ function parse(markdown: string): RootContent[] {
   return unified().use(remarkParse).use(remarkGfm).parse(markdown).children;
 }
 
-/** A document as a PDF: Cover Page first, Standard Terms starting on a new page. */
-export function DocumentPdf({ title, cover, terms }: { title: string; cover: string; terms: string }) {
+/**
+ * A document as a PDF: Cover Page first, Standard Terms starting on a new page.
+ * `notice` (the draft disclaimer) is printed in the top margin of every page, outside the contract text.
+ */
+export function DocumentPdf({ title, cover, terms, notice }: { title: string; cover: string; terms: string; notice?: string }) {
   const footer = (
-    <Text
-      style={styles.pageNumber}
-      fixed
-      render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
-    />
+    <>
+      {notice && (
+        <Text style={styles.notice} fixed>
+          {notice}
+        </Text>
+      )}
+      <Text
+        style={styles.pageNumber}
+        fixed
+        render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
+      />
+    </>
   );
   return (
     <Document title={title}>

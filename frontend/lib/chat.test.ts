@@ -1,37 +1,35 @@
-import { describe, expect, it, vi } from "vitest";
-import { ChatError, MAX_HISTORY, recentHistory, sendChat, type ChatMessage } from "./chat";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bodyOf, json, stubFetch } from "@/components/test-utils";
+import { ApiError } from "./api";
+import { MAX_HISTORY, recentHistory, sendChat, type ChatMessage } from "./chat";
 import { emptyValues } from "./documents";
 
 const values = { ...emptyValues(), effectiveDate: "2026-12-29" };
 const messages = [{ role: "user" as const, content: "Acme and Globex" }];
-const json = (status: number, body: unknown) =>
-  vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+const request = { messages, values, today: "2026-12-29", documentId: null };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("sendChat", () => {
   it("posts the history, values and date and returns the result", async () => {
-    const result = { reply: "Who signs?", values: { ...values, governingLaw: "Delaware" } };
-    const fetchImpl = json(200, result);
-    await expect(sendChat(messages, values, "2026-12-29", fetchImpl)).resolves.toEqual(result);
-    const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toBe("/api/chat");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ messages, values, today: "2026-12-29" });
+    const result = { reply: "Who signs?", values: { ...values, governingLaw: "Delaware" }, documentId: null };
+    const fetchMock = stubFetch({ "POST /api/chat": () => json(200, result) });
+    await expect(sendChat(request)).resolves.toEqual(result);
+    expect(bodyOf(fetchMock)).toEqual({ messages, values, today: "2026-12-29" });
   });
 
-  it("surfaces the server's message for API errors", async () => {
-    const err = sendChat(messages, values, "2026-12-29", json(503, { detail: "The AI assistant is not configured." }));
-    await expect(err).rejects.toThrow(new ChatError("The AI assistant is not configured."));
+  it("continues a saved document by sending its id", async () => {
+    const fetchMock = stubFetch({ "POST /api/chat": () => json(200, { reply: "ok", values, documentId: 7 }) });
+    await sendChat({ ...request, documentId: 7 });
+    expect(bodyOf(fetchMock).documentId).toBe(7);
   });
 
-  it("uses a generic message for validation errors and non-JSON bodies", async () => {
-    await expect(sendChat(messages, values, "x", json(422, { detail: [{ msg: "bad" }] }))).rejects.toThrow(/try again/);
-    const html = vi.fn().mockResolvedValue(new Response("<html>", { status: 500 }));
-    await expect(sendChat(messages, values, "x", html)).rejects.toThrow(/try again/);
-  });
-
-  it("reports network failures", async () => {
-    const down = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
-    await expect(sendChat(messages, values, "x", down)).rejects.toThrow(/Could not reach the server/);
+  it("surfaces the server's message for API errors and a chat-specific one otherwise", async () => {
+    stubFetch({
+      "POST /api/chat": [() => json(503, { detail: "The AI assistant is not configured." }), () => json(422, { detail: [] })],
+    });
+    await expect(sendChat(request)).rejects.toEqual(new ApiError("The AI assistant is not configured.", 503));
+    await expect(sendChat(request)).rejects.toThrow(/talking to the AI assistant/);
   });
 });
 
@@ -52,8 +50,8 @@ describe("recentHistory", () => {
   });
 
   it("is what sendChat posts", async () => {
-    const fetchImpl = json(200, { reply: "ok", values });
-    await sendChat([...turns(100), { role: "user", content: "last" }], values, "x", fetchImpl);
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).messages.length).toBeLessThanOrEqual(MAX_HISTORY);
+    const fetchMock = stubFetch({ "POST /api/chat": () => json(200, { reply: "ok", values, documentId: null }) });
+    await sendChat({ ...request, messages: [...turns(100), { role: "user", content: "last" }] });
+    expect(bodyOf(fetchMock).messages.length).toBeLessThanOrEqual(MAX_HISTORY);
   });
 });

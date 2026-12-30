@@ -25,6 +25,12 @@ DEFAULTS = {
 NOTHING_CHOSEN = {**DEFAULTS, "documentType": "", "terms": {}}
 
 
+@pytest.fixture
+def client(client, sign_up):
+    """The chat requires sign-in: every test here runs as a signed-in user."""
+    return sign_up(client)
+
+
 def body(messages=None, values=None):
     return {
         "messages": [{"role": "user", "content": "Acme and Globex"}] if messages is None else messages,
