@@ -201,3 +201,9 @@ def test_prompt_for_a_document_lists_its_fields_roles_and_state():
 
 def test_registry_loads_from_the_shipped_file():
     assert REGISTRY.documents[0].id == "mutual-nda" and len(DOCUMENTS) == 11
+
+
+def test_prompt_asks_for_light_markdown_replies():
+    prompt = system_prompt(DocValues(), date(2026, 12, 29))
+    assert "light Markdown" in prompt
+    assert "No headings, tables or code blocks" in prompt

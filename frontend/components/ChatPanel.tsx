@@ -2,6 +2,7 @@
 
 import { ArrowUp, Sparkles } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import ChatMarkdown from "@/components/ChatMarkdown";
 import Alert from "@/components/ui/Alert";
 import { fieldClass } from "@/components/ui/Input";
 import { errorMessage } from "@/lib/api";
@@ -9,11 +10,12 @@ import { CHAT_ERROR, MAX_MESSAGE_LENGTH, sendChat, type ChatMessage, type ChatRe
 import { cn, FOCUS_RING } from "@/lib/cn";
 import { DOCUMENTS, type DocValues } from "@/lib/documents";
 
-export const GREETING =
-  "Hi! I'll help you draft a legal agreement. I can prepare a " +
-  DOCUMENTS.map((d) => d.name).join(", ").replace(/, ([^,]*)$/, " or $1") +
-  ". What do you need? Tell me a little about the deal and who the parties are, " +
-  "and I'll suggest the right document if you're not sure.";
+/** Markdown, like the assistant's replies. */
+export const GREETING = [
+  "Hi! I'll help you draft a legal agreement. I can prepare:",
+  DOCUMENTS.map((d) => `- **${d.name}**`).join("\n"),
+  "What do you need? Tell me a little about the deal and who the parties are, and I'll suggest the right document if you're not sure.",
+].join("\n\n");
 
 export const STARTERS = [
   "We need an NDA before sharing confidential information",
@@ -187,9 +189,9 @@ function Bubble({ message }: { message: ChatMessage }) {
   return (
     <div className="flex items-start gap-3">
       <Avatar />
-      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tl-md border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-800 shadow-sm">
-        {message.content}
-      </p>
+      <div className="max-w-[85%] min-w-0 rounded-2xl rounded-tl-md border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-800 shadow-sm">
+        <ChatMarkdown>{message.content}</ChatMarkdown>
+      </div>
     </div>
   );
 }
