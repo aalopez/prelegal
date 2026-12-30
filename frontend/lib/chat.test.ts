@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { ChatError, MAX_HISTORY, recentHistory, sendChat, type ChatMessage } from "./chat";
-import { defaultValues } from "./nda";
+import { emptyValues } from "./documents";
 
-const values = defaultValues("2026-12-29");
+const values = { ...emptyValues(), effectiveDate: "2026-12-29" };
 const messages = [{ role: "user" as const, content: "Acme and Globex" }];
 const json = (status: number, body: unknown) =>
   vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));

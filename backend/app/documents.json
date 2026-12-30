@@ -1,0 +1,229 @@
+{
+  "_comment": "Registry of the documents Prelegal can draft. Read by backend/app/documents.py and, via frontend/scripts/sync-templates.mjs, by frontend/lib/documents.ts. Field labels match the defined terms in each template (tests check every referenced term is covered). Values are strings; 'years' fields hold digits.",
+  "sharedFields": {
+    "effectiveDate": { "label": "Effective Date", "type": "date", "required": false, "description": "Date the agreement takes effect, yyyy-mm-dd (defaults to today)" },
+    "governingLaw": { "label": "Governing Law", "type": "text", "required": true, "description": "US state whose law governs, e.g. 'Delaware'" },
+    "chosenCourts": { "label": "Chosen Courts", "type": "text", "required": true, "description": "Courts for disputes, e.g. 'courts located in New Castle, DE'" }
+  },
+  "documents": [
+    {
+      "id": "mutual-nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "description": "Both parties share and protect each other's confidential information, e.g. while exploring a deal.",
+      "filename": "Mutual-NDA",
+      "cover": "Mutual-NDA-coverpage.md",
+      "terms": "Mutual-NDA.md",
+      "roles": ["Party 1", "Party 2"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Jurisdiction" },
+      "guidance": "The purpose starts as a generic default; before calling the NDA ready, ask the user to confirm it or describe a more specific purpose. Suggest the usual defaults (1 year term, 1 year confidentiality).",
+      "fields": [
+        { "id": "purpose", "label": "Purpose", "required": true, "default": "Evaluating whether to enter into a business relationship with the other party.", "description": "How Confidential Information may be used, one sentence" },
+        { "id": "termKind", "label": "MNDA Term", "type": "choice", "options": ["expires", "continues"], "default": "expires", "description": "'expires' after termYears, or 'continues' until terminated" },
+        { "id": "termYears", "label": "MNDA Term (years)", "type": "years", "default": "1", "description": "Years until the MNDA expires (when termKind is 'expires')" },
+        { "id": "confidentialityKind", "label": "Term of Confidentiality", "type": "choice", "options": ["years", "perpetuity"], "default": "years", "description": "Confidentiality lasts 'years' (confidentialityYears) or in 'perpetuity'" },
+        { "id": "confidentialityYears", "label": "Term of Confidentiality (years)", "type": "years", "default": "1", "description": "Years confidentiality lasts" },
+        { "id": "modifications", "label": "MNDA Modifications", "description": "Any changes to the standard terms; '' for none" }
+      ]
+    },
+    {
+      "id": "csa",
+      "name": "Cloud Service Agreement",
+      "description": "A provider gives a customer access to a cloud/SaaS product: service access, fees, term, warranties and liability.",
+      "filename": "Cloud-Service-Agreement",
+      "terms": "CSA.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "fields": [
+        { "id": "orderDate", "label": "Order Date", "type": "date", "description": "Date the first Order Form starts, yyyy-mm-dd" },
+        { "id": "subscriptionPeriod", "label": "Subscription Period", "required": true, "description": "Length of each subscription term, e.g. '1 year'" },
+        { "id": "nonRenewalNoticeDate", "label": "Non-Renewal Notice Date", "description": "Deadline to give notice of non-renewal, e.g. '30 days before the end of the Subscription Period'" },
+        { "id": "technicalSupport", "label": "Technical Support", "description": "Support the provider offers, e.g. 'email support on business days'" },
+        { "id": "generalCapAmount", "label": "General Cap Amount", "required": true, "description": "Liability cap, e.g. 'the fees paid or payable in the 12 months before the claim'" },
+        { "id": "providerCoveredClaims", "label": "Provider Covered Claims", "description": "Third-party claims the provider indemnifies, e.g. 'claims that the Cloud Service infringes IP rights'" },
+        { "id": "customerCoveredClaims", "label": "Customer Covered Claims", "description": "Third-party claims the customer indemnifies, e.g. 'claims arising from Customer Content'" },
+        { "id": "dpa", "label": "DPA", "description": "The data processing agreement between the parties, if any, or 'None'" }
+      ]
+    },
+    {
+      "id": "sla",
+      "name": "Service Level Agreement",
+      "description": "Uptime commitments, support response targets and service credits that supplement a cloud service agreement.",
+      "filename": "Service-Level-Agreement",
+      "terms": "SLA.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date" },
+      "fields": [
+        { "id": "agreement", "label": "Agreement", "description": "The cloud service agreement this SLA supplements, e.g. 'Cloud Service Agreement dated 2026-01-15'" },
+        { "id": "subscriptionPeriod", "label": "Subscription Period", "description": "Length of each subscription term, e.g. '1 year'" },
+        { "id": "targetUptime", "label": "Target Uptime", "required": true, "description": "Monthly uptime commitment, e.g. '99.9%'" },
+        { "id": "uptimeCredit", "label": "Uptime Credit", "required": true, "description": "Credit when uptime is missed, e.g. '10% of monthly fees'" },
+        { "id": "targetResponseTime", "label": "Target Response Time", "required": true, "description": "Support response target, e.g. '4 business hours'" },
+        { "id": "responseTimeCredit", "label": "Response Time Credit", "description": "Credit when the response target is missed, e.g. '5% of monthly fees'" },
+        { "id": "supportChannel", "label": "Support Channel", "required": true, "description": "How to request support, e.g. 'support@provider.com'" },
+        { "id": "scheduledDowntime", "label": "Scheduled Downtime", "description": "Maintenance windows excluded from uptime, e.g. 'Sundays 02:00-04:00 UTC'" }
+      ]
+    },
+    {
+      "id": "dpa",
+      "name": "Data Processing Agreement",
+      "description": "Terms for a provider (processor) processing personal data for a customer (controller), including subprocessors and GDPR obligations.",
+      "filename": "Data-Processing-Agreement",
+      "terms": "DPA.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date" },
+      "fields": [
+        { "id": "agreement", "label": "Agreement", "required": true, "description": "The main agreement this DPA supplements, e.g. 'Cloud Service Agreement dated 2026-01-15'" },
+        { "id": "natureAndPurposeOfProcessing", "label": "Nature and Purpose of Processing", "required": true, "description": "What processing happens and why, e.g. 'hosting customer data to provide the service'" },
+        { "id": "durationOfProcessing", "label": "Duration of Processing", "required": true, "description": "e.g. 'the term of the Agreement'" },
+        { "id": "categoriesOfPersonalData", "label": "Categories of Personal Data", "required": true, "description": "e.g. 'names, email addresses, usage data'" },
+        { "id": "categoriesOfDataSubjects", "label": "Categories of Data Subjects", "required": true, "description": "e.g. 'Customer's employees and end users'" },
+        { "id": "specialCategoryData", "label": "Special Category Data", "description": "Special category data processed, or 'None'" },
+        { "id": "specialCategoryDataRestrictions", "label": "Special Category Data Restrictions or Safeguards", "description": "Safeguards for special category data, if any" },
+        { "id": "frequencyOfTransfer", "label": "Frequency of Transfer", "description": "e.g. 'continuous'" },
+        { "id": "approvedSubprocessors", "label": "Approved Subprocessors", "description": "Subprocessors approved at signing, e.g. 'Amazon Web Services (hosting)'" },
+        { "id": "securityPolicy", "label": "Security Policy", "description": "The provider's security policy or its URL" },
+        { "id": "providerSecurityContact", "label": "Provider Security Contact", "description": "Email for security notices, e.g. 'security@provider.com'" },
+        { "id": "governingMemberState", "label": "Governing Member State", "description": "EU member state whose law governs the SCCs, e.g. 'Ireland'" }
+      ]
+    },
+    {
+      "id": "baa",
+      "name": "Business Associate Agreement",
+      "description": "HIPAA terms governing how a provider (business associate) uses and discloses a company's protected health information.",
+      "filename": "Business-Associate-Agreement",
+      "terms": "BAA.md",
+      "roles": ["Provider", "Company"],
+      "shared": { "effectiveDate": "BAA Effective Date" },
+      "fields": [
+        { "id": "agreement", "label": "Agreement", "required": true, "description": "The main agreement under which PHI is handled, e.g. 'Cloud Service Agreement dated 2026-01-15'" },
+        { "id": "breachNotificationPeriod", "label": "Breach Notification Period", "required": true, "description": "How quickly the provider reports a breach, e.g. '10 days'" },
+        { "id": "limitations", "label": "Limitations", "description": "Any limits on the provider's use or disclosure of PHI, or 'None'" }
+      ]
+    },
+    {
+      "id": "ai-addendum",
+      "name": "AI Addendum",
+      "description": "Adds terms for AI services to an existing agreement: use of inputs and outputs, and model training.",
+      "filename": "AI-Addendum",
+      "terms": "AI-Addendum.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date" },
+      "fields": [
+        { "id": "agreement", "label": "Agreement", "description": "The existing agreement this addendum supplements" },
+        { "id": "trainingData", "label": "Training Data", "description": "Customer data the provider may train models on, or 'None'" },
+        { "id": "trainingPurposes", "label": "Training Purposes", "description": "What that training may be used for, e.g. 'improving the AI Services for Customer only'" },
+        { "id": "trainingRestrictions", "label": "Training Restrictions", "description": "Limits on training, e.g. 'no training on personal data'" },
+        { "id": "improvementRestrictions", "label": "Improvement Restrictions", "description": "Limits on using Customer data to improve the provider's products" }
+      ]
+    },
+    {
+      "id": "psa",
+      "name": "Professional Services Agreement",
+      "description": "Standard terms for professional services (consulting, implementation) delivered under statements of work (SOWs).",
+      "filename": "Professional-Services-Agreement",
+      "terms": "PSA.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "guidance": "Deliverables, fees and the payment, rejection and resubmission periods normally come from each SOW; fill them here as the defaults for the first SOW if the user knows them.",
+      "fields": [
+        { "id": "deliverables", "label": "Deliverables", "required": true, "description": "What the provider will deliver, e.g. 'implementation of the CRM integration'" },
+        { "id": "fees", "label": "Fees", "required": true, "description": "e.g. '$20,000 fixed fee' or '$200 per hour'" },
+        { "id": "paymentPeriod", "label": "Payment Period", "description": "Time to pay invoices, e.g. '30 days'" },
+        { "id": "sowTerm", "label": "SOW Term", "description": "How long each SOW lasts, e.g. 'until the Deliverables are accepted'" },
+        { "id": "rejectionPeriod", "label": "Rejection Period", "description": "Time to reject a Deliverable, e.g. '10 business days'" },
+        { "id": "resubmissionPeriod", "label": "Resubmission Period", "description": "Time to fix and resubmit, e.g. '10 business days'" },
+        { "id": "timeOfAssignment", "label": "Time of Assignment", "description": "When IP in Deliverables passes to the customer, e.g. 'upon payment'" },
+        { "id": "customerObligations", "label": "Customer Obligations", "description": "What the customer must provide, e.g. 'timely access to systems and staff'" },
+        { "id": "customerPolicies", "label": "Customer Policies", "description": "Customer policies the provider must follow, or 'None'" },
+        { "id": "securityPolicy", "label": "Security Policy", "description": "Security requirements, or 'None'" },
+        { "id": "insuranceMinimums", "label": "Insurance Minimums", "description": "Required insurance, e.g. '$1M general liability'" },
+        { "id": "additionalWarranties", "label": "Additional Warranties", "description": "Extra warranties beyond the standard terms, or 'None'" },
+        { "id": "generalCapAmount", "label": "General Cap Amount", "required": true, "description": "Liability cap, e.g. 'the fees paid under the SOW'" },
+        { "id": "increasedCapAmount", "label": "Increased Cap Amount", "description": "Higher cap for Increased Claims, e.g. '2x the fees paid', or 'None'" },
+        { "id": "increasedClaims", "label": "Increased Claims", "description": "Claims subject to the Increased Cap Amount, or 'None'" },
+        { "id": "unlimitedClaims", "label": "Unlimited Claims", "description": "Claims with no liability cap, or 'None'" },
+        { "id": "providerCoveredClaims", "label": "Provider Covered Claims", "description": "Third-party claims the provider indemnifies" },
+        { "id": "customerCoveredClaims", "label": "Customer Covered Claims", "description": "Third-party claims the customer indemnifies" },
+        { "id": "dpa", "label": "DPA", "description": "The data processing agreement between the parties, if any, or 'None'" }
+      ]
+    },
+    {
+      "id": "software-license",
+      "name": "Software License Agreement",
+      "description": "A provider licenses software to a customer to install and use for a subscription period.",
+      "filename": "Software-License-Agreement",
+      "terms": "Software-License-Agreement.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "fields": [
+        { "id": "orderDate", "label": "Order Date", "type": "date", "description": "Date the first Order Form starts, yyyy-mm-dd" },
+        { "id": "subscriptionPeriod", "label": "Subscription Period", "required": true, "description": "Length of each license term, e.g. '1 year'" },
+        { "id": "nonRenewalNoticeDate", "label": "Non-Renewal Notice Date", "description": "Deadline for notice of non-renewal, e.g. '30 days before the end of the Subscription Period'" },
+        { "id": "permittedUses", "label": "Permitted Uses", "required": true, "description": "What the customer may use the software for, e.g. 'internal business purposes'" },
+        { "id": "licenseLimits", "label": "License Limits", "description": "Limits such as seats or installations, e.g. 'up to 50 users'" },
+        { "id": "paymentProcess", "label": "Payment Process", "required": true, "description": "How and when fees are paid, e.g. 'annually in advance, net 30'" },
+        { "id": "warrantyPeriod", "label": "Warranty Period", "description": "e.g. '90 days from delivery'" },
+        { "id": "deletionProcedure", "label": "Deletion Procedure", "description": "What the customer does with the software at the end, e.g. 'delete all copies within 30 days'" },
+        { "id": "additionalWarranties", "label": "Additional Warranties", "description": "Extra warranties beyond the standard terms, or 'None'" },
+        { "id": "generalCapAmount", "label": "General Cap Amount", "required": true, "description": "Liability cap, e.g. 'the fees paid in the 12 months before the claim'" },
+        { "id": "increasedCapAmount", "label": "Increased Cap Amount", "description": "Higher cap for Increased Claims, or 'None'" },
+        { "id": "increasedClaims", "label": "Increased Claims", "description": "Claims subject to the Increased Cap Amount, or 'None'" },
+        { "id": "unlimitedClaims", "label": "Unlimited Claims", "description": "Claims with no liability cap, or 'None'" },
+        { "id": "providerCoveredClaims", "label": "Provider Covered Claims", "description": "Third-party claims the provider indemnifies" },
+        { "id": "customerCoveredClaims", "label": "Customer Covered Claims", "description": "Third-party claims the customer indemnifies" }
+      ]
+    },
+    {
+      "id": "pilot",
+      "name": "Pilot Agreement",
+      "description": "A short-term agreement for a customer to evaluate a product during a pilot period.",
+      "filename": "Pilot-Agreement",
+      "terms": "Pilot-Agreement.md",
+      "roles": ["Provider", "Customer"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "fields": [
+        { "id": "pilotPeriod", "label": "Pilot Period", "required": true, "description": "How long the pilot lasts, e.g. '90 days from the Effective Date'" },
+        { "id": "generalCapAmount", "label": "General Cap Amount", "required": true, "description": "Liability cap, e.g. '$10,000'" }
+      ]
+    },
+    {
+      "id": "design-partner",
+      "name": "Design Partner Agreement",
+      "description": "An early design partner uses a pre-release product and gives feedback.",
+      "filename": "Design-Partner-Agreement",
+      "terms": "Design-Partner-Agreement.md",
+      "roles": ["Provider", "Partner"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "fields": [
+        { "id": "program", "label": "Program", "required": true, "description": "The design partner program and product, e.g. 'early access to the Acme Analytics beta'" },
+        { "id": "term", "label": "Term", "required": true, "description": "How long the agreement lasts, e.g. '6 months'" },
+        { "id": "fees", "label": "Fees", "description": "Fees the partner pays, or 'None'" }
+      ]
+    },
+    {
+      "id": "partnership",
+      "name": "Partnership Agreement",
+      "description": "Two companies establish a business partnership: obligations, referrals, payments and co-marketing.",
+      "filename": "Partnership-Agreement",
+      "terms": "Partnership-Agreement.md",
+      "roles": ["Company", "Partner"],
+      "shared": { "effectiveDate": "Effective Date", "governingLaw": "Governing Law", "chosenCourts": "Chosen Courts" },
+      "fields": [
+        { "id": "obligations", "label": "Obligations", "required": true, "description": "What each party will do, e.g. 'Partner refers customers; Company pays a referral fee'" },
+        { "id": "territory", "label": "Territory", "description": "Where the partnership applies, e.g. 'North America'" },
+        { "id": "endDate", "label": "End Date", "type": "date", "description": "When the partnership ends, yyyy-mm-dd" },
+        { "id": "paymentSchedule", "label": "Payment Schedule", "description": "Amounts and timing, e.g. '20% of first-year revenue, paid quarterly'" },
+        { "id": "paymentProcess", "label": "Payment Process", "description": "How payments are made, e.g. 'invoice, net 30'" },
+        { "id": "brandGuidelines", "label": "Brand Guidelines", "description": "Guidelines for using each other's brands, or 'None'" },
+        { "id": "additionalWarranties", "label": "Additional Warranties", "description": "Extra warranties beyond the standard terms, or 'None'" },
+        { "id": "generalCapAmount", "label": "General Cap Amount", "required": true, "description": "Liability cap, e.g. 'the amounts paid in the 12 months before the claim'" },
+        { "id": "increasedCapAmount", "label": "Increased Cap Amount", "description": "Higher cap for Increased Claims, or 'None'" },
+        { "id": "increasedClaims", "label": "Increased Claims", "description": "Claims subject to the Increased Cap Amount, or 'None'" },
+        { "id": "unlimitedClaims", "label": "Unlimited Claims", "description": "Claims with no liability cap, or 'None'" },
+        { "id": "companyCoveredClaims", "label": "Company Covered Claims", "description": "Third-party claims the company indemnifies" },
+        { "id": "partnerCoveredClaims", "label": "Partner Covered Claims", "description": "Third-party claims the partner indemnifies" },
+        { "id": "dpa", "label": "DPA", "description": "The data processing agreement between the parties, if any, or 'None'" }
+      ]
+    }
+  ]
+}

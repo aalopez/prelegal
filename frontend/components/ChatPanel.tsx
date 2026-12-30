@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChatError, GENERIC_ERROR, MAX_MESSAGE_LENGTH, sendChat, type ChatMessage, type SendChat } from "@/lib/chat";
-import type { NdaValues } from "@/lib/nda";
+import { DOCUMENTS, type DocValues } from "@/lib/documents";
 
 export const GREETING =
-  "Hi! I'll help you draft a Mutual Non-Disclosure Agreement. To start, tell me about the deal: " +
-  "who are the two parties, and why will you be sharing confidential information?";
+  "Hi! I'll help you draft a legal agreement. I can prepare a " +
+  DOCUMENTS.map((d) => d.name).join(", ").replace(/, ([^,]*)$/, " or $1") +
+  ". What do you need? Tell me a little about the deal and who the parties are, " +
+  "and I'll suggest the right document if you're not sure.";
 
 export default function ChatPanel({
   values,
@@ -14,9 +16,9 @@ export default function ChatPanel({
   onValues,
   send = sendChat,
 }: {
-  values: NdaValues;
+  values: DocValues;
   today: string;
-  onValues: (values: NdaValues) => void;
+  onValues: (values: DocValues) => void;
   send?: SendChat;
 }) {
   // The greeting is shown but never sent: the backend prompt already knows about it.

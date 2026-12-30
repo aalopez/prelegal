@@ -2,10 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChatError } from "@/lib/chat";
-import { defaultValues } from "@/lib/nda";
+import { emptyValues } from "@/lib/documents";
 import ChatPanel, { GREETING } from "./ChatPanel";
 
-const values = defaultValues("2026-12-29");
+const values = { ...emptyValues(), effectiveDate: "2026-12-29" };
 
 function setup(send = vi.fn()) {
   const onValues = vi.fn();

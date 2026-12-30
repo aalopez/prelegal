@@ -1,4 +1,4 @@
-"""AI chat that fills in the Mutual NDA, one stateless turn per request."""
+"""AI chat that picks a document and fills it in, one stateless turn per request."""
 
 import logging
 from datetime import date
@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.llm import LLMError, LLMTimeout, LLMUnavailable, complete
-from app.nda import CamelModel, ChatTurn, NdaValues, apply_updates, system_prompt
+from app.documents import CamelModel, ChatTurn, DocValues, system_prompt
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -41,7 +41,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(CamelModel):
     # Recent history (the client trims it and omits its static greeting); the server keeps no state.
     messages: list[ChatMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
-    values: NdaValues
+    values: DocValues
     today: date  # the user's local date, for resolving "today" etc.
 
     @field_validator("messages")
@@ -54,7 +54,7 @@ class ChatRequest(CamelModel):
 
 class ChatResponse(CamelModel):
     reply: str
-    values: NdaValues
+    values: DocValues
 
 
 # TODO: require real authentication once sign-in exists; this spends API credits.
@@ -74,4 +74,4 @@ def chat(body: ChatRequest, request: Request) -> ChatResponse:
         raise HTTPException(status, detail) from e
     # An empty reply would be rejected when the client sends it back next turn.
     reply = turn.reply.strip()[:MAX_ASSISTANT_MESSAGE] or _FALLBACK_REPLY
-    return ChatResponse(reply=reply, values=apply_updates(body.values, turn.nda_update()))
+    return ChatResponse(reply=reply, values=turn.apply(body.values))

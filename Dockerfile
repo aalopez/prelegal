@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# Build context is the repo root: the frontend build reads ../templates.
+# Build context is the repo root: the frontend build reads ../templates and
+# the document registry in ../backend/app/documents.json.
 
 # ---- Stage 1: static frontend export ----
 FROM node:22-slim AS frontend
@@ -7,8 +8,9 @@ WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY templates/ /app/templates/
+COPY backend/app/documents.json /app/backend/app/documents.json
 COPY frontend/ ./
-# prebuild syncs ../templates into content/; output goes to out/
+# prebuild syncs the registry and templates into content/; output goes to out/
 RUN npm run build
 
 # ---- Stage 2: FastAPI backend serving the export ----

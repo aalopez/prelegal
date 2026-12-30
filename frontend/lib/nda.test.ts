@@ -1,11 +1,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildDocument, defaultValues, fillCoverPage, fillStandardTerms, formatDate, todayISO } from "./nda";
+import { todayISO } from "./documents";
+import { formatDate } from "./markdown";
+import { fillCoverPage, fillStandardTerms, type NdaValues } from "./nda";
 
 const cover = readFileSync("content/Mutual-NDA-coverpage.md", "utf8");
 const terms = readFileSync("content/Mutual-NDA.md", "utf8");
 
-const values = () => ({
+const emptyParty = { name: "", title: "", company: "", noticeAddress: "", date: "" };
+const defaultValues = (effectiveDate = ""): NdaValues => ({
+  purpose: "Evaluating whether to enter into a business relationship with the other party.",
+  effectiveDate,
+  termKind: "expires",
+  termYears: 1,
+  confidentialityKind: "years",
+  confidentialityYears: 1,
+  governingLaw: "",
+  jurisdiction: "",
+  modifications: "",
+  party1: emptyParty,
+  party2: emptyParty,
+});
+
+const values = (): NdaValues => ({
   ...defaultValues("2026-03-04"),
   purpose: "Exploring a *joint* venture.",
   governingLaw: "Delaware",
@@ -55,9 +72,5 @@ describe("misc", () => {
   });
   it("formatDate handles invalid input", () => {
     expect(formatDate("")).toContain("\\_");
-  });
-  it("buildDocument combines both parts", () => {
-    const doc = buildDocument(cover, terms, values());
-    expect(doc.indexOf("Mutual Non-Disclosure Agreement")).toBeLessThan(doc.indexOf("# Standard Terms"));
   });
 });
