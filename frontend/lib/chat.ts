@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api";
 import type { DocValues } from "@/lib/documents";
 
 export interface ChatMessage {
@@ -5,23 +6,30 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface ChatRequest {
+  messages: ChatMessage[];
+  values: DocValues;
+  today: string;
+  /** The saved document this chat continues; null until the first save. */
+  documentId: number | null;
+}
+
 export interface ChatResult {
   reply: string;
   /** The full document values after the AI's turn (merged and validated server-side). */
   values: DocValues;
+  /** Set once a document has been chosen: the server saves every turn to it. */
+  documentId: number | null;
 }
 
-/** Error with a message that is safe to show to the user. */
-export class ChatError extends Error {}
-
-export type SendChat = (messages: ChatMessage[], values: DocValues, today: string) => Promise<ChatResult>;
+export type SendChat = (request: ChatRequest) => Promise<ChatResult>;
 
 // Keep in sync with backend/app/api/chat.py.
 export const MAX_MESSAGE_LENGTH = 4000;
 /** Recent messages sent per turn; the field values carry everything decided earlier. */
 export const MAX_HISTORY = 40;
 
-export const GENERIC_ERROR = "Something went wrong talking to the AI assistant. Please try again.";
+export const CHAT_ERROR = "Something went wrong talking to the AI assistant. Please try again.";
 
 /** The last MAX_HISTORY messages, starting at a user message. */
 export function recentHistory(messages: ChatMessage[]): ChatMessage[] {
@@ -30,27 +38,10 @@ export function recentHistory(messages: ChatMessage[]): ChatMessage[] {
   return firstUser === -1 ? [] : recent.slice(firstUser);
 }
 
-/** One stateless chat turn against the backend (same origin as the static export). */
-export async function sendChat(
-  messages: ChatMessage[],
-  values: DocValues,
-  today: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<ChatResult> {
-  let res: Response;
-  try {
-    res = await fetchImpl("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: recentHistory(messages), values, today }),
-    });
-  } catch {
-    throw new ChatError("Could not reach the server. Check your connection and try again.");
-  }
-  if (!res.ok) {
-    const detail = await res.json().then((b) => b?.detail, () => undefined);
-    // FastAPI validation errors carry a list in `detail`; only plain strings are user-facing.
-    throw new ChatError(typeof detail === "string" ? detail : GENERIC_ERROR);
-  }
-  return res.json();
-}
+/** One chat turn against the backend, which also saves the document. */
+export const sendChat: SendChat = ({ messages, values, today, documentId }) =>
+  apiFetch<ChatResult>("/api/chat", {
+    method: "POST",
+    body: { messages: recentHistory(messages), values, today, ...(documentId === null ? {} : { documentId }) },
+    fallback: CHAT_ERROR,
+  });

@@ -20,11 +20,17 @@
   --color-muted: #888888;     /* gray text */
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* <body> gets its font (Geist), colours and background from utility classes in app/layout.tsx. */
+
+/* Typing indicator in the chat */
+@keyframes typing-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
 }
+.typing-dot { animation: typing-dot 1.2s infinite ease-in-out; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@media (prefers-reduced-motion: reduce) { .typing-dot { animation: none; } }
 
 /* Legal document typography (Tailwind preflight strips element defaults) */
 .legal-doc { font-family: Georgia, "Times New Roman", serif; line-height: 1.55; font-size: 0.95rem; }
@@ -37,10 +43,9 @@ body {
 .legal-doc ol { counter-reset: section; padding-left: 2.25rem; }
 .legal-doc ol > li { counter-increment: section; }
 .legal-doc ol > li::marker { content: counters(section, ".") ". "; }
-.legal-doc hr { margin: 2rem 0; border-color: #d4d4d8; }
+.legal-doc hr { margin: 2rem 0; border-color: #d4d4d8; page-break-after: always; }
 .legal-doc a { color: var(--color-primary); text-decoration: underline; }
 .legal-doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .legal-doc th, .legal-doc td { border: 1px solid #a1a1aa; padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
-.legal-doc hr { page-break-after: always; }
 .legal-doc tbody tr:first-child td { height: 3rem; } /* signature row */
 .legal-doc tr { break-inside: avoid; }

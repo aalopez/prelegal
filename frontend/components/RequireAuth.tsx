@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import PageLoading from "@/components/PageLoading";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
-/** Client-side guard (static export has no server redirects). */
+/** Client-side guard (static export has no server redirects); the API enforces sign-in itself. */
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();
@@ -13,12 +14,6 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
     if (status === "anonymous") router.replace("/login/");
   }, [status, router]);
 
-  if (status !== "authenticated") {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted" aria-busy="true">
-        Loading…
-      </div>
-    );
-  }
+  if (status !== "authenticated") return <PageLoading className="min-h-screen" />;
   return <>{children}</>;
 }

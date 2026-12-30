@@ -19,3 +19,8 @@ class Settings(BaseSettings):
     llm_model: str = "anthropic/claude-haiku-5-5"
     llm_timeout_seconds: float = 60
     llm_max_tokens: int = 1024
+
+    # Sign-in sessions (an HttpOnly cookie). Turn cookie_secure on when served
+    # over HTTPS; it is off by default because the container serves plain HTTP.
+    session_ttl_days: int = 14
+    cookie_secure: bool = False

@@ -15,7 +15,7 @@ def tables(path):
 
 def test_startup_creates_database_with_users_table(client, settings):
     assert settings.database_path.exists()
-    assert "users" in tables(settings.database_path)
+    assert {"users", "sessions", "documents"} <= tables(settings.database_path)
     with closing(sqlite3.connect(settings.database_path)) as c:
         cols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
     assert cols == {"id", "email", "password_hash", "created_at"}
