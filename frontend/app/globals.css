@@ -27,16 +27,20 @@ body {
 }
 
 /* Legal document typography (Tailwind preflight strips element defaults) */
-.nda-doc { font-family: Georgia, "Times New Roman", serif; line-height: 1.55; font-size: 0.95rem; }
-.nda-doc h1 { font-size: 1.6rem; font-weight: 700; margin: 0 0 1rem; text-align: center; }
-.nda-doc h2 { font-size: 1.15rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
-.nda-doc h3 { font-size: 1rem; font-weight: 700; margin: 1rem 0 0.25rem; }
-.nda-doc p, .nda-doc ol, .nda-doc ul { margin: 0 0 0.75rem; }
-.nda-doc ul { list-style: none; padding-left: 0; }
-.nda-doc hr { margin: 2rem 0; border-color: #d4d4d8; }
-.nda-doc a { color: var(--color-primary); text-decoration: underline; }
-.nda-doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-.nda-doc th, .nda-doc td { border: 1px solid #a1a1aa; padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
-.nda-doc hr { page-break-after: always; }
-.nda-doc tbody tr:first-child td { height: 3rem; } /* signature row */
-.nda-doc tr { break-inside: avoid; }
+.legal-doc { font-family: Georgia, "Times New Roman", serif; line-height: 1.55; font-size: 0.95rem; }
+.legal-doc h1 { font-size: 1.6rem; font-weight: 700; margin: 0 0 1rem; text-align: center; }
+.legal-doc h2 { font-size: 1.15rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
+.legal-doc h3 { font-size: 1rem; font-weight: 700; margin: 1rem 0 0.25rem; }
+.legal-doc p, .legal-doc ol, .legal-doc ul { margin: 0 0 0.75rem; }
+.legal-doc ul { list-style: none; padding-left: 0; }
+/* Numbered sections as 1., 1.1, 1.1.1 so cross-references ("Section 2.1") match */
+.legal-doc ol { counter-reset: section; padding-left: 2.25rem; }
+.legal-doc ol > li { counter-increment: section; }
+.legal-doc ol > li::marker { content: counters(section, ".") ". "; }
+.legal-doc hr { margin: 2rem 0; border-color: #d4d4d8; }
+.legal-doc a { color: var(--color-primary); text-decoration: underline; }
+.legal-doc table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.legal-doc th, .legal-doc td { border: 1px solid #a1a1aa; padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
+.legal-doc hr { page-break-after: always; }
+.legal-doc tbody tr:first-child td { height: 3rem; } /* signature row */
+.legal-doc tr { break-inside: avoid; }

@@ -1,13 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import NdaCreator from "@/components/NdaCreator";
+import DocumentCreator from "@/components/DocumentCreator";
+import { templateFiles } from "@/lib/documents";
 
 // Runs once at build time (static export); templates are baked into the HTML.
 export default async function Home() {
   const dir = join(process.cwd(), "content");
-  const [cover, terms] = await Promise.all([
-    readFile(join(dir, "Mutual-NDA-coverpage.md"), "utf8"),
-    readFile(join(dir, "Mutual-NDA.md"), "utf8"),
-  ]);
-  return <NdaCreator coverTemplate={cover} termsTemplate={terms} />;
+  const files = templateFiles();
+  const texts = await Promise.all(files.map((f) => readFile(join(dir, f), "utf8")));
+  return <DocumentCreator templates={Object.fromEntries(files.map((f, i) => [f, texts[i]]))} />;
 }

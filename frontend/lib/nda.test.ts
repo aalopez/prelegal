@@ -1,11 +1,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildDocument, defaultValues, fillCoverPage, fillStandardTerms, formatDate, todayISO } from "./nda";
+import { formatDate } from "./markdown";
+import { fillCoverPage, fillStandardTerms, type NdaValues } from "./nda";
 
 const cover = readFileSync("content/Mutual-NDA-coverpage.md", "utf8");
 const terms = readFileSync("content/Mutual-NDA.md", "utf8");
 
-const values = () => ({
+const ROLES = ["Party 1", "Party 2"] as const;
+const emptyParty = { name: "", title: "", company: "", noticeAddress: "", date: "" };
+const defaultValues = (effectiveDate = ""): NdaValues => ({
+  purpose: "Evaluating whether to enter into a business relationship with the other party.",
+  effectiveDate,
+  termKind: "expires",
+  termYears: 1,
+  confidentialityKind: "years",
+  confidentialityYears: 1,
+  governingLaw: "",
+  jurisdiction: "",
+  modifications: "",
+  party1: emptyParty,
+  party2: emptyParty,
+});
+
+const values = (): NdaValues => ({
   ...defaultValues("2026-03-04"),
   purpose: "Exploring a *joint* venture.",
   governingLaw: "Delaware",
@@ -16,7 +33,7 @@ const values = () => ({
 
 describe("fillCoverPage", () => {
   it("fills every placeholder", () => {
-    const out = fillCoverPage(cover, values());
+    const out = fillCoverPage(cover, values(), ROLES);
     expect(out).not.toMatch(/\[Fill in|\[Today|<label>|\[1 year/);
     expect(out).toContain("March 4, 2026");
     expect(out).toContain("Governing Law: Delaware");
@@ -27,14 +44,14 @@ describe("fillCoverPage", () => {
 
   it("toggles term options", () => {
     const v = { ...values(), termKind: "continues" as const, confidentialityKind: "perpetuity" as const };
-    const out = fillCoverPage(cover, v);
+    const out = fillCoverPage(cover, v, ROLES);
     expect(out).toContain("- \\[ \\] Expires 1 year from Effective Date.");
     expect(out).toContain("- \\[X\\] Continues until terminated");
     expect(out).toContain("- \\[X\\] In perpetuity.");
   });
 
   it("pluralizes years and shows blanks for missing values", () => {
-    const out = fillCoverPage(cover, { ...defaultValues(), termYears: 3 });
+    const out = fillCoverPage(cover, { ...defaultValues(), termYears: 3 }, ROLES);
     expect(out).toContain("Expires 3 years from Effective Date");
     expect(out).toContain("Governing Law: \\_");
   });
@@ -50,14 +67,9 @@ describe("fillStandardTerms", () => {
 });
 
 describe("misc", () => {
-  it("todayISO uses local date parts", () => {
-    expect(todayISO(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
-  });
   it("formatDate handles invalid input", () => {
     expect(formatDate("")).toContain("\\_");
-  });
-  it("buildDocument combines both parts", () => {
-    const doc = buildDocument(cover, terms, values());
-    expect(doc.indexOf("Mutual Non-Disclosure Agreement")).toBeLessThan(doc.indexOf("# Standard Terms"));
+    expect(formatDate("2026-02-31")).toContain("\\_"); // not rolled over to March 3
+    expect(formatDate("2026-02-28")).toBe("February 28, 2026");
   });
 });

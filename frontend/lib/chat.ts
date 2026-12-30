@@ -1,4 +1,4 @@
-import type { NdaValues } from "@/lib/nda";
+import type { DocValues } from "@/lib/documents";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -7,14 +7,14 @@ export interface ChatMessage {
 
 export interface ChatResult {
   reply: string;
-  /** The full NDA values after the AI's updates (merged and validated server-side). */
-  values: NdaValues;
+  /** The full document values after the AI's turn (merged and validated server-side). */
+  values: DocValues;
 }
 
 /** Error with a message that is safe to show to the user. */
 export class ChatError extends Error {}
 
-export type SendChat = (messages: ChatMessage[], values: NdaValues, today: string) => Promise<ChatResult>;
+export type SendChat = (messages: ChatMessage[], values: DocValues, today: string) => Promise<ChatResult>;
 
 // Keep in sync with backend/app/api/chat.py.
 export const MAX_MESSAGE_LENGTH = 4000;
@@ -33,7 +33,7 @@ export function recentHistory(messages: ChatMessage[]): ChatMessage[] {
 /** One stateless chat turn against the backend (same origin as the static export). */
 export async function sendChat(
   messages: ChatMessage[],
-  values: NdaValues,
+  values: DocValues,
   today: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ChatResult> {

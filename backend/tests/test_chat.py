@@ -4,19 +4,25 @@ import httpx
 import litellm
 import pytest
 
-DEFAULTS = {
+EMPTY_PARTY = {"name": "", "title": "", "company": "", "noticeAddress": "", "date": ""}
+NDA_TERMS = {
     "purpose": "Evaluating a partnership.",
-    "effectiveDate": "2026-12-29",
     "termKind": "expires",
-    "termYears": 1,
+    "termYears": "1",
     "confidentialityKind": "years",
-    "confidentialityYears": 1,
-    "governingLaw": "",
-    "jurisdiction": "",
+    "confidentialityYears": "1",
     "modifications": "",
-    "party1": {"name": "", "title": "", "company": "", "noticeAddress": "", "date": ""},
-    "party2": {"name": "", "title": "", "company": "", "noticeAddress": "", "date": ""},
 }
+DEFAULTS = {
+    "documentType": "mutual-nda",
+    "effectiveDate": "2026-12-29",
+    "governingLaw": "",
+    "chosenCourts": "",
+    "party1": EMPTY_PARTY,
+    "party2": EMPTY_PARTY,
+    "terms": NDA_TERMS,
+}
+NOTHING_CHOSEN = {**DEFAULTS, "documentType": "", "terms": {}}
 
 
 def body(messages=None, values=None):
@@ -27,9 +33,9 @@ def body(messages=None, values=None):
     }
 
 
-def turn(reply="Got it.", updates=None):
+def turn(reply="Got it.", updates=None, document_type="unchanged"):
     pairs = [{"field": f, "value": v} for f, v in (updates or {}).items()]
-    return json.dumps({"reply": reply, "updates": pairs})
+    return json.dumps({"reply": reply, "document_type": document_type, "updates": pairs})
 
 
 def test_chat_returns_reply_and_merged_values(client, fake_llm):
@@ -61,6 +67,32 @@ def test_chat_sends_system_prompt_history_and_settings(client, fake_llm, setting
     assert call["response_format"].__name__ == "ChatTurn"
 
 
+def test_chat_can_choose_a_document_and_start_filling_it(client, fake_llm):
+    fake_llm.reply(turn("A Pilot Agreement it is.", {"pilotPeriod": "90 days"}, document_type="pilot"))
+    data = client.post("/api/chat", json=body(values={**NOTHING_CHOSEN, "governingLaw": "Delaware"})).json()
+    assert data["values"] == {
+        **NOTHING_CHOSEN,
+        "documentType": "pilot",
+        "governingLaw": "Delaware",
+        "terms": {"pilotPeriod": "90 days", "generalCapAmount": ""},
+    }
+
+
+def test_unsupported_request_leaves_the_document_unchanged(client, fake_llm):
+    fake_llm.reply(turn("I can't draft a will, but ..."))
+    data = client.post("/api/chat", json=body(values=NOTHING_CHOSEN)).json()
+    assert data["values"] == NOTHING_CHOSEN
+
+
+def test_switching_documents_carries_parties_and_shared_fields(client, fake_llm):
+    fake_llm.reply(turn("Switched.", document_type="csa"))
+    current = {**DEFAULTS, "governingLaw": "Delaware", "party1": {**EMPTY_PARTY, "company": "Acme"}}
+    values = client.post("/api/chat", json=body(values=current)).json()["values"]
+    assert values["documentType"] == "csa"
+    assert values["governingLaw"] == "Delaware" and values["party1"]["company"] == "Acme"
+    assert "purpose" not in values["terms"] and values["terms"]["subscriptionPeriod"] == ""
+
+
 def test_no_updates_leave_values_unchanged(client, fake_llm):
     fake_llm.reply(turn())
     assert client.post("/api/chat", json=body()).json()["values"] == DEFAULTS
@@ -74,9 +106,11 @@ def test_no_updates_leave_values_unchanged(client, fake_llm):
         body(messages=[{"role": "system", "content": "hi"}]),
         body(messages=[{"role": "user", "content": "x" * 4001}]),
         body(messages=[{"role": "user", "content": "x"}] * 61),
-        body(values={**DEFAULTS, "termKind": "forever"}),
-        body(values={**DEFAULTS, "termYears": 0}),
-        body(values={**DEFAULTS, "jurisdiction": "x" * 2001}),
+        body(values={**DEFAULTS, "terms": {**NDA_TERMS, "termKind": "forever"}}),
+        body(values={**DEFAULTS, "terms": {**NDA_TERMS, "termYears": "0"}}),
+        body(values={**DEFAULTS, "terms": {"pilotPeriod": "90 days"}}),
+        body(values={**DEFAULTS, "documentType": "will"}),
+        body(values={**DEFAULTS, "chosenCourts": "x" * 2001}),
         {**body(), "today": "not a date"},
     ],
 )
@@ -125,7 +159,7 @@ def test_oversized_model_text_is_truncated_not_an_error(client, fake_llm):
     fake_llm.reply(turn(updates={"purpose": "p" * 5000}))
     r = client.post("/api/chat", json=body())
     assert r.status_code == 200
-    assert len(r.json()["values"]["purpose"]) == 2000
+    assert len(r.json()["values"]["terms"]["purpose"]) == 2000
 
 
 def test_unparseable_model_output_is_a_502(client, fake_llm):

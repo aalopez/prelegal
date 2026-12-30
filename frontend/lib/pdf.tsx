@@ -11,16 +11,16 @@ const styles = StyleSheet.create({
   h2: { fontFamily: "Times-Bold", fontSize: 12.5, textTransform: "uppercase", marginTop: 8, marginBottom: 6 },
   h3: { fontFamily: "Times-Bold", fontSize: 11.5, marginTop: 8, marginBottom: 2 },
   p: { marginBottom: 7 },
-  listItem: { flexDirection: "row" },
-  marker: { width: 22 },
-  itemBody: { flex: 1 },
+  // Items are indented blocks with their number (1., 1.1., …) inline at the start of the first paragraph.
+  listItem: { marginLeft: 14 },
   coverPage: { paddingTop: 44, paddingBottom: 50, fontSize: 10, lineHeight: 1.3 },
   table: { borderWidth: 1, borderColor: "#71717a", marginVertical: 10 },
   row: { flexDirection: "row" },
   cell: { flex: 1, borderWidth: 0.5, borderColor: "#71717a", padding: 4 },
   firstCell: { flex: 0.8 },
   rule: { borderBottomWidth: 0.5, borderBottomColor: "#a1a1aa", marginVertical: 8 },
-  pageNumber: { position: "absolute", bottom: 28, left: 0, right: 0, textAlign: "center", fontSize: 9, color: "#52525b" },
+  // Anchored from the top: with `bottom`, react-pdf miscomputes the footer box on long documents.
+  pageNumber: { position: "absolute", top: 792 - 28 - 12, left: 0, right: 0, textAlign: "center", fontSize: 9, color: "#52525b" },
 });
 
 type Marks = { bold?: boolean; italic?: boolean };
@@ -73,7 +73,8 @@ function tableBlock(node: Table, key: number): ReactNode {
   );
 }
 
-function blocks(nodes: RootContent[]): ReactNode[] {
+/** Renders blocks; ``prefix`` numbers nested ordered lists as 1., 1.1., 1.1.1. like the preview. */
+function blocks(nodes: RootContent[], prefix = ""): ReactNode[] {
   return nodes.map((node, i) => {
     switch (node.type) {
       case "heading": {
@@ -85,12 +86,24 @@ function blocks(nodes: RootContent[]): ReactNode[] {
       case "list":
         return (
           <View key={i}>
-            {node.children.map((item, j) => (
-              <View key={j} style={styles.listItem}>
-                <Text style={styles.marker}>{node.ordered ? `${(node.start ?? 1) + j}.` : ""}</Text>
-                <View style={styles.itemBody}>{blocks(item.children)}</View>
-              </View>
-            ))}
+            {node.children.map((item, j) => {
+              const number = node.ordered ? `${prefix}${(node.start ?? 1) + j}` : "";
+              const [first, ...rest] = item.children;
+              const marker = number ? `${number}. ` : "";
+              return (
+                <View key={j} style={styles.listItem}>
+                  {first?.type === "paragraph" ? (
+                    <Text style={styles.p}>{marker}{inline(first.children)}</Text>
+                  ) : (
+                    <>
+                      {marker && <Text>{marker}</Text>}
+                      {first && blocks([first], number ? `${number}.` : prefix)}
+                    </>
+                  )}
+                  {blocks(rest, number ? `${number}.` : prefix)}
+                </View>
+              );
+            })}
           </View>
         );
       case "table":
@@ -107,8 +120,8 @@ function parse(markdown: string): RootContent[] {
   return unified().use(remarkParse).use(remarkGfm).parse(markdown).children;
 }
 
-/** The NDA as a PDF: Cover Page on page 1, Standard Terms starting on a new page. */
-export function NdaPdf({ cover, terms }: { cover: string; terms: string }) {
+/** A document as a PDF: Cover Page first, Standard Terms starting on a new page. */
+export function DocumentPdf({ title, cover, terms }: { title: string; cover: string; terms: string }) {
   const footer = (
     <Text
       style={styles.pageNumber}
@@ -117,7 +130,7 @@ export function NdaPdf({ cover, terms }: { cover: string; terms: string }) {
     />
   );
   return (
-    <Document title="Mutual Non-Disclosure Agreement">
+    <Document title={title}>
       <Page size="LETTER" style={[styles.page, styles.coverPage]}>
         {blocks(parse(cover))}
         {footer}
