@@ -3,8 +3,6 @@
 import type { DocValues } from "@/lib/documents";
 import { BLANK, esc, formatDate, orBlank, signatureTable, years } from "@/lib/markdown";
 
-const ROLES = ["Party 1", "Party 2"] as const;
-
 export interface NdaValues {
   purpose: string;
   effectiveDate: string; // ISO yyyy-mm-dd
@@ -45,20 +43,20 @@ function replaceOnce(text: string, search: string, replacement: string): string 
 // Plain-text markers: GFM task-list inputs and Unicode boxes both break in the PDF export.
 const check = (on: boolean) => (on ? "\\[X\\]" : "\\[ \\]");
 
-export function termText(v: NdaValues): string {
+function termText(v: NdaValues): string {
   return v.termKind === "expires"
     ? `${years(v.termYears)} from Effective Date`
     : "until terminated in accordance with the terms of the MNDA";
 }
 
-export function confidentialityText(v: NdaValues): string {
+function confidentialityText(v: NdaValues): string {
   return v.confidentialityKind === "years"
     ? `${years(v.confidentialityYears)} from Effective Date, but in the case of trade secrets until Confidential Information is no longer considered a trade secret under applicable laws`
     : "in perpetuity";
 }
 
-/** Fills the Cover Page template with the user's values. */
-export function fillCoverPage(template: string, v: NdaValues): string {
+/** Fills the Cover Page template with the user's values; ``roles`` head the signature table. */
+export function fillCoverPage(template: string, v: NdaValues, roles: readonly [string, string]): string {
   let t = template.replace(/<label>.*?<\/label>\n?/g, "");
   t = replaceOnce(
     t,
@@ -90,7 +88,7 @@ export function fillCoverPage(template: string, v: NdaValues): string {
   const tableStart = t.indexOf("|| PARTY 1");
   const tableEnd = t.indexOf("Common Paper Mutual Non-Disclosure Agreement (Version");
   if (tableStart < 0 || tableEnd < 0) throw new Error("Template signature table not found");
-  const table = signatureTable(ROLES, v.party1, v.party2);
+  const table = signatureTable(roles, v.party1, v.party2);
   return t.slice(0, tableStart) + table + "\n\n" + t.slice(tableEnd);
 }
 

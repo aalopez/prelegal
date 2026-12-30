@@ -7,8 +7,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.llm import LLMError, LLMTimeout, LLMUnavailable, complete
 from app.documents import CamelModel, ChatTurn, DocValues, system_prompt
+from app.llm import LLMError, LLMTimeout, LLMUnavailable, complete
 
 log = logging.getLogger(__name__)
 router = APIRouter()

@@ -89,6 +89,13 @@ export default function DocumentCreator({ templates }: { templates: Record<strin
             Download Markdown
           </button>
         </div>
+        {rendered && (
+          // In the app, not the document: a disclaimer does not belong in a contract the parties sign.
+          <p role="note" className="mx-auto mb-3 max-w-3xl rounded border-l-4 border-accent bg-white px-3 py-2 text-sm text-zinc-700 print:hidden">
+            This draft is generated from Common Paper templates and is not legal advice. Have a lawyer review it
+            before signing.
+          </p>
+        )}
         {rendered ? (
           <article
             data-testid="document-preview"

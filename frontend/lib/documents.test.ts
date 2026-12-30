@@ -8,6 +8,7 @@ import {
   renderDocument,
   stripTemplateMarkup,
   templateFiles,
+  todayISO,
   type DocValues,
 } from "./documents";
 
@@ -120,6 +121,10 @@ describe("every document", () => {
       expect(markdown).toContain(doc.cover ? "Mutual Non-Disclosure Agreement" : `# ${doc.name}`);
       if (!doc.cover) for (const f of doc.fields) expect(markdown).toContain(`**${f.label}:**`);
     }
+  });
+
+  it("todayISO uses local date parts", () => {
+    expect(todayISO(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
   });
 
   it("throws if a template was not loaded", () => {

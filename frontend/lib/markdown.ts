@@ -16,6 +16,8 @@ export function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return BLANK;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  // Date.UTC rolls impossible dates over (2026-02-31 -> March 3); show a blank instead.
+  if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return BLANK;
   return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 

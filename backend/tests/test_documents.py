@@ -10,6 +10,7 @@ from app.documents import (
     DOCUMENTS,
     PARTY_FIELDS,
     REGISTRY,
+    REGISTRY_PATH,
     ChatTurn,
     DocValues,
     Registry,
@@ -46,7 +47,7 @@ def test_every_term_a_template_references_is_a_role_or_field(doc):
 
 
 def test_registry_rejects_bad_specs():
-    raw = json.loads(Path("app/documents.json").read_text())
+    raw = json.loads(REGISTRY_PATH.read_text())
     doc = raw["documents"][1]
     for broken in (
         {**doc, "fields": [*doc["fields"], doc["fields"][0]]},  # duplicate field id
@@ -75,6 +76,8 @@ def test_values_fill_defaults_and_validate_terms():
         {"document_type": "csa", "terms": {"orderDate": "soon"}},
         {"document_type": "csa", "terms": {"dpa": "x" * 2001}},
         {"effective_date": "03/04/2026"},
+        {"effective_date": "2026-02-31"},  # not a calendar date
+        {"party1": {"date": "2026-13-01"}},
     ):
         with pytest.raises(ValidationError):
             DocValues(**bad)
@@ -120,13 +123,14 @@ def test_turn_skips_only_the_unusable_updates():
     v = _turn(
         "mutual-nda",
         ("termYears", "a few"), ("termKind", "forever"), ("effectiveDate", "next week"), ("party1.date", "March 1"),
+        ("party2.date", "2026-02-30"),  # not a calendar date
         ("pilotPeriod", "90 days"),  # another document's field
         ("party3.name", "Eve"), ("party1.ssn", "x"), ("nonsense", "x"),
         ("confidentialityYears", "500"), ("party1.noticeAddress", "a@b.co"), ("modifications", "None"),
     ).apply(DocValues())
     assert v.terms["termYears"] == "1" and v.terms["termKind"] == "expires"
     assert v.terms["confidentialityYears"] == "100"  # clamped
-    assert v.effective_date == "" and v.party1.date == ""
+    assert v.effective_date == "" and v.party1.date == "" and v.party2.date == ""
     assert v.party1.notice_address == "a@b.co" and v.terms["modifications"] == "None"
 
 

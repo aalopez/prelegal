@@ -17,7 +17,18 @@ from pydantic.alias_generators import to_camel
 REGISTRY_PATH = Path(__file__).with_name("documents.json")
 MAX_TEXT = 2000  # per text field; bounds what ends up in the prompt
 MIN_YEARS, MAX_YEARS = 1, 100
-_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def is_iso_date(v: str) -> bool:
+    """A real calendar date as yyyy-mm-dd (so not 2026-02-31)."""
+    if not _ISO_DATE.fullmatch(v):
+        return False
+    try:
+        date.fromisoformat(v)
+    except ValueError:
+        return False
+    return True
 
 SharedId = Literal["effectiveDate", "governingLaw", "chosenCourts"]
 FieldType = Literal["text", "date", "years", "choice"]
@@ -37,7 +48,7 @@ def coerce(spec: "FieldSpec", raw: str) -> str | None:
         case "text":
             return raw[:MAX_TEXT]
         case "date":
-            return raw if not raw or _ISO_DATE.fullmatch(raw) else None
+            return raw if not raw or is_iso_date(raw) else None
         case "years":
             try:
                 return str(min(MAX_YEARS, max(MIN_YEARS, int(raw.strip()))))
@@ -45,7 +56,6 @@ def coerce(spec: "FieldSpec", raw: str) -> str | None:
                 return None
         case "choice":
             return raw if raw in spec.options else None
-
 
 
 
@@ -146,7 +156,7 @@ _REQUIRED_PARTY_FIELDS = ("name", "title", "company", "noticeAddress")
 
 
 def _check_date(v: str) -> str:
-    if v and not _ISO_DATE.fullmatch(v):
+    if v and not is_iso_date(v):
         raise ValueError("must be empty or yyyy-mm-dd")
     return v
 

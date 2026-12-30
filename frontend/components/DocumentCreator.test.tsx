@@ -27,6 +27,7 @@ describe("DocumentCreator", () => {
     expect(screen.getByText("Cloud Service Agreement")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Download Markdown" })).toBeDisabled();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
   it("shows the document the AI chose and updates it from later turns", async () => {
@@ -45,6 +46,8 @@ describe("DocumentCreator", () => {
     expect(within(preview).getAllByText(/Acme Corp/).length).toBeGreaterThan(0);
     expect(preview).toHaveTextContent("Subscription Period: 1 year");
     expect(screen.getByRole("button", { name: "Download Markdown" })).toBeEnabled();
+    expect(screen.getByRole("note")).toHaveTextContent("not legal advice");
+    expect(preview).not.toHaveTextContent("not legal advice"); // shown in the app, not in the document
     // The effective date shown in the preview (today) is what the AI sees.
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).values.effectiveDate).toBe(today);
 

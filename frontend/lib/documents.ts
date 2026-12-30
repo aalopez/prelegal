@@ -52,6 +52,8 @@ export interface DocValues {
 }
 
 export const DOCUMENTS = registry.documents as DocumentSpec[];
+/** Type and description of the shared fields; each document gives its own label. */
+const SHARED_FIELDS = registry.sharedFields as Record<SharedId, Omit<FieldSpec, "id">>;
 
 export function getDocument(id: string): DocumentSpec | undefined {
   return DOCUMENTS.find((d) => d.id === id);
@@ -127,7 +129,7 @@ function display(field: FieldSpec, value: string): string {
 /** A Common Paper style cover page: the parties, the key terms and the signature block. */
 export function keyTermsCover(doc: DocumentSpec, v: DocValues): string {
   const shared = (Object.entries(doc.shared) as [SharedId, string][]).map(
-    ([id, label]) => `**${label}:** ${id === "effectiveDate" ? formatDate(v[id]) : orBlank(v[id])}`,
+    ([id, label]) => `**${label}:** ${display({ ...SHARED_FIELDS[id], id, label }, v[id])}`,
   );
   const terms = doc.fields.map((f) => `**${f.label}:** ${display(f, v.terms[f.id] ?? "")}`);
   return [
@@ -167,7 +169,7 @@ export function renderDocument(doc: DocumentSpec, v: DocValues, templates: Recor
   let cover: string, terms: string;
   if (doc.cover) {
     const nda = toNdaValues(v);
-    cover = fillCoverPage(template(doc.cover), nda);
+    cover = fillCoverPage(template(doc.cover), nda, doc.roles);
     terms = fillStandardTerms(template(doc.terms), nda);
   } else {
     cover = keyTermsCover(doc, v);
